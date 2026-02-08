@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Scene (Clean)</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000;
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas3d"></canvas>
+    <script type="module">
+        import { Application } from 'https://unpkg.com/@splinetool/runtime@1.12.51/build/runtime.js';
+        import { sceneData } from './scene_data.js';
+
+        const canvas = document.getElementById('canvas3d');
+        const app = new Application(canvas);
+
+        app.start(sceneData).then(() => {
+            console.log('Scene loaded. Cleaning up...');
+            
+            // Try to get all objects. If getAllObjects is not available, try traversing.
+            // Note: runtime API might vary. app.getAllObjects() returns all objects in flattened array usually.
+            let allObjects = [];
+            if (typeof app.getAllObjects === 'function') {
+                allObjects = app.getAllObjects();
+            } else if (app._scene) {
+                // Fallback to internal scene graph traversal if API is protected/different
+                // This is a naive recursion
+                const traverse = (obj) => {
+                    allObjects.push(obj);
+                    if (obj.children) {
+                        obj.children.forEach(traverse);
+                    }
+                };
+                traverse(app._scene);
+            }
+
+            console.log('Detailed Object List:', allObjects.map(o => o.name));
+
+            const keywordsToHide = ['Text', 'Button', 'Menu', 'UI', 'Nav', 'Logo', 'Watermark', 'CTA', 'Get Started', 'Contact'];
+
+            allObjects.forEach(obj => {
+                if (obj.name) {
+                    const name = obj.name;
+                    // Check if name contains any keyword
+                    const shouldHide = keywordsToHide.some(kw => name.toLowerCase().includes(kw.toLowerCase()));
+                    
+                    if (shouldHide) {
+                        console.log(`Hiding object: ${name}`);
+                        obj.visible = false;
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
